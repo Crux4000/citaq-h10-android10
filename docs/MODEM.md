@@ -1,11 +1,12 @@
 # 4G modem (Fibocom NL668-EAU)
 
-> **Status: registers on LTE, sends SMS, mobile data works, and voice calls work with audio both ways (28 Nov 2026,
-> see [Voice calls](#voice-calls)).** The modem powers up, its
+> **Status: registers on LTE, sends and receives SMS, mobile data works, and voice calls work in and out with audio
+> both ways, including a headset mic (11 Dec 2026, see [Voice calls](#voice-calls)). There's now a phone for Home
+> Assistant (calls, texts, contacts): [PHONE.md](PHONE.md).** The modem powers up, its
 > drivers load, it answers AT commands, has a good signal and sees all three Australian carriers. With an
 > active SIM it **registers on LTE, sends SMS and gives Android mobile data** (opt-in, see
-> [Android mobile data](#android-mobile-data-opt-in), 26 Nov 2026). Receiving SMS is unconfirmed (that SIM may
-> be data-only). The Huawei ME909s fitted to some terminals has registered on LTE, **sent and received SMS**
+> [Android mobile data](#android-mobile-data-opt-in), 26 Nov 2026). Receiving SMS works with a voice SIM (11 Dec
+> 2026; the first SIM tried was probably data-only). The Huawei ME909s fitted to some terminals has registered on LTE, **sent and received SMS**
 > and **gives Android mobile data** with the same opt-in (see [Other modems](#other-modems)).
 > **If you try it, please open an issue or comment on this repo and say what worked or what failed** (with your
 > carrier and the output of `device/modem/at-probe.sh`). That's how this gets from "should work" to "works".
@@ -75,7 +76,8 @@ Telstra and Vodafone as forbidden, so the modem read the SIM's home network. It 
 network (`+CEREG: 0,1`, `+COPS: 0,0,"iiNet",7`) with a strong signal (`+CSQ: 25`, about −63 dBm), and
 `sms-test.sh` sent a text that arrived (`+CMGS: 5`). Texts sent *to* the terminal didn't arrive, while the same
 phone could text others. The modem was set up to accept them (`+CSMS: 0,1,1,1`, storage free), so it's likely the
-SIM's plan (possibly data-only); not settled yet. The NL668's default `+CNMI: 0,0,0,0,0` means no new-message
+SIM's plan (possibly data-only). **Settled 11 Dec 2026:** with a new prepaid voice SIM (ALDI Mobile, Telstra) texts
+arrive normally, including long multi-part texts and alphanumeric senders. The NL668's default `+CNMI: 0,0,0,0,0` means no new-message
 notices: `AT+CNMI=2,1,0,0,0` (resets on reboot) makes it announce each stored text with `+CMTI: "ME",<index>`.
 
 ## Testing with an active SIM
@@ -211,6 +213,15 @@ One suspect: the boot hook only drives the modem's power pins high and never pow
 before power-cycling (`logcat -b radio -d`, long numbers masked as in `modem-data-probe.sh`) and say whether
 the boot before it was a soft reboot or a cold start.
 
+**More on those resets (11 Dec 2026, NL668, QMI mobile data on, about 13 resets in two hours):** every one followed
+a **cell change** reported by the modem (`+CGREG: 1,"FFFE",<cell>,7`, the terminal was hopping between five cells on
+two towers), with the RIL logging a burst of activity in the same second, its data link (`qmidial`) exiting, then
+`+CREG: 0` (not registered, *not searching*) and the USB drop 2-7 s later; each reset took the modem away for about
+17 s. That points at the RIL's data handling reacting to the cell change, rather than signal or power. Being
+tested next: the same terminal with Android mobile data switched off (`adb shell "su 0 svc data disable"`, undo
+with `svc data enable`; calls and SMS don't use it). If you use mobile data and see resets, `+CREG`/`+CGREG` lines
+just before them (from any AT port) would help confirm it.
+
 NL668 only; the ME909s has no QMI (its fast interface is a CDC Ethernet one, not wired up yet). Undo with
 `rm /data/citaq/mobile-data-qmi` and a reboot, which goes back to PPP.
 
@@ -273,12 +284,13 @@ posting anyway, and paste it inside a code block.
 > **Status (28 Nov 2026): calls work, with audio both ways, on the reference terminal (Fibocom NL668 +
 > RT5651 sound chip, ALDI Mobile SIM on Telstra).** The caller's voice comes out of the kiosk speakers at normal
 > hands-free quality, and sound from the kiosk goes down the line (tested with a test tone). Android's own sound
-> keeps working after a call. **A microphone is untested:** if you have a phone headset with a mic (4-pole 3.5 mm
-> plug), please run `call-test.sh` in `mic` mode (below) and open an issue with the result.
+> keeps working after a call. **11 Dec 2026:** incoming calls answered with `ATA` work the same way, and a 4-pole
+> headset mic on the 3.5 mm jack goes down the line clearly (`call-test.sh` in `mic` mode, below).
 
-There's no phone app: the ROM's RIL is data-only, so Android doesn't know about calls. Calls are placed,
-answered and hung up with AT commands (for example from Home Assistant over adb), and the call audio is routed
-through the sound chip by script. Three things make it work:
+Android itself doesn't know about calls (the ROM's RIL is data-only). Calls are placed, answered and hung up with
+AT commands, and the call audio is routed through the sound chip by script. **[PHONE.md](PHONE.md) wraps all of
+this into a phone for Home Assistant** (dialler, incoming-call screen, texts, contacts, call log). Three things
+make it work:
 
 ### 1. VoLTE (IMS) on the modem
 
@@ -294,7 +306,10 @@ AT+CFUN=1,1
 
 The last command restarts the modem. About 40 s later `AT+CGACT?` shows `+CGACT: 2,1` (IMS context up). Then
 `ATD+614xxxxxxxx;` rings the number, `AT+CLCC` shows stat `0` once it's answered, and `ATH` hangs up.
-`+CAVIMS: 1` only means the network offers VoLTE, not that this modem is registered for it. Mobile data uses
+`+CAVIMS: 1` only means the network offers VoLTE, not that this modem is registered for it. After `ATD` it can
+take **15 s or more** before the call shows up in `AT+CLCC` at all (11 Dec 2026: 14 s), so don't treat an empty
+`+CLCC` right after dialling as a failed call; `NO CARRIER`, `BUSY` or `NO ANSWER` is the real end. Incoming calls
+arrive as `+CRING: VOICE` and `+CLIP: "<number>",...` (also on `ttyUSB3`), and `ATA` answers them. Mobile data uses
 context 1, so it isn't affected. To undo: `AT+CGDCONT=2`, then `AT+CFUN=1,1`. Telstra (through ALDI Mobile)
 accepted calls from this module; other carriers may only allow VoLTE from approved devices, so please report
 yours. `AT+CLCC` also lists one or two mode-1 entries (`+CLCC: n,1,0,1,0,"",128`): those are the data/IMS
@@ -368,7 +383,9 @@ Use your own mobile number. It costs a normal call. Modes:
 
 - `tone` (default): the kiosk sends a steady hum. You should hear it on your phone, and your voice from the kiosk.
 - `silence`: no hum, to judge your voice on its own.
-- `mic` (**untested**): a headset mic on the 3.5 mm jack goes down the line. Plug in a phone headset (4-pole);
+- `mic`: a headset mic on the 3.5 mm jack goes down the line. **Works** (11 Dec 2026, a 4-pole clip-on mic at the
+  default gain, clear at the other end). The jack is a 4-pole (CTIA) headset jack: a 3-pole mic-only plug shorts
+  the mic to ground, so use a 4-pole plug or a TRRS adaptor. Plugging in mutes the speakers.
   `MICBOOST=0..8` sets the mic gain (default 2), for example `MICBOOST=4 sh call-test.sh ...`.
 
 The call ends after the given number of seconds or when you hang up. The script picks a free AT port (`ttyUSB2`,
