@@ -227,6 +227,13 @@ The ADB `media_player` sends commands; it can't play media. Two ways to make the
    `tts.speak` with your HA voice, chimes and media URLs work. It only plays while the app is open on
    screen, which on a kiosk is nearly always.
 
+## Phone (calls, texts, contacts)
+
+With a SIM in the 4G modem, the terminal can be a phone: a dialler, a full-screen incoming-call screen, texts
+grouped by contact and a contact list, all in a Home Assistant card, with calls and texts as entities and events
+for automations (announce the caller, pop the card up when it rings, text yourself when the washing's done).
+Setup: [PHONE.md](PHONE.md).
+
 ## Barcode scanners
 
 USB HID scanners type into whatever has focus. To catch scans in the background, read the scanner's

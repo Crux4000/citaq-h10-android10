@@ -120,12 +120,13 @@ tools/        PC side (Python 3, no Android SDK needed)
   rkimg_peek.py          look inside a Citaq/Rockchip firmware zip or update.img (version, partitions, screen, U-Boot)
 dtb/          device-tree scripts (PX5 EVB DTB -> Citaq H10-3), need dtc/fdtput
 patches/      byte patches for super: CarService null fix, odex hide, touch service
-device/       on-terminal scripts: citaq-boot.sh (the boot hook), debloat/restore, bt/bt_vendor.conf, modem/ (at-probe, sms-test, call-test, call-probe, modem-data-probe, ppp-test)
+device/       on-terminal scripts: citaq-boot.sh (the boot hook), debloat/restore, bt/bt_vendor.conf, modem/ (at-probe, sms-test, call-test, call-probe, modem-data-probe, ppp-test),
+              phone/ (phoned: calls, texts and contacts for Home Assistant, with installers and tests)
 src/          static arm64 helpers (C) + thermalstub (Java); build.sh builds them
 firstlight/   optional kernel bring-up test (busybox initramfs) for adapting to other boards
-ha/           Home Assistant package: printer, LED patterns, app relaunch over adb
+ha/           Home Assistant package: printer, LED patterns, app relaunch over adb; kiosk-phone-card.js (the phone)
 .github/      issue template for device reports
-docs/         install, recovery, device list, hardware map, porting notes, Wi-Fi driver, Bluetooth, 4G modem, Home Assistant
+docs/         install, recovery, device list, hardware map, porting notes, Wi-Fi driver, Bluetooth, 4G modem, phone, Home Assistant
 ```
 
 ## What is *not* in this repo
@@ -211,6 +212,14 @@ docs/         install, recovery, device list, hardware map, porting notes, Wi-Fi
   `adb shell cat /data/citaq/cpu.log` shows what was applied. Boot hooks from before 20 Nov ignore that
   file and run at 1.2 GHz, so update the hook as above. If you get freezes with the fixed DTB, please
   open an issue.
+
+- **The 4G modem restarts now and then (NL668 with Android mobile data on, under investigation).** It drops off
+  USB and comes back about 17 s later; on 11 Dec 2026 the reference terminal did it about 13 times in two hours.
+  Every restart followed the modem changing to another cell, with Android's data driver reacting in the same
+  second. Mobile data and calls come back by themselves, but a call or text arriving in those seconds is lost.
+  If you don't need mobile data, `adb shell "su 0 svc data disable"` (undo: `svc data enable`) is being tested as
+  the workaround; calls and SMS don't use it. Details in
+  [docs/MODEM.md](docs/MODEM.md#mobile-data); please report if you see it.
 
 ## Warning
 

@@ -241,6 +241,33 @@ slot. U-Boot accepts it ("Load FDT from boot image") and plain power-on boots An
 slot keeps a spare copy. The stock kernel partition and stock `/system` are untouched, so rolling back
 means writing one 32 MiB slot.
 
+## 15. The 4G modem and phone calls
+
+The full detail is in [MODEM.md](MODEM.md) and [PHONE.md](PHONE.md); the short version of how a car-stereo ROM
+ended up making phone calls:
+
+- **Power:** nothing in the PX5 DT powers the mini PCIe modem. Three GPIOs (power, reset, radio enable) driven
+  high by the boot hook bring the Fibocom NL668 up about 14 s later, as four `ttyUSB` ports and a QMI `wwan0`.
+- **Mobile data:** the PX5's Rockchip data-only RIL drives modems from a built-in USB ID list. The hook patches a
+  copy (NL668 in place of an unused entry, plus a hang-up fix) and bind-mounts it over `/vendor`; an opt-in QMI
+  mode gets full speed and leaves `ttyUSB3` free for AT commands.
+- **VoLTE:** with 3G switched off in Australia, a call needs the modem's IMS context, which the NL668 doesn't
+  ship with. One `AT+CGDCONT` plus `AT$QCPDPIMSCFGE` (stored in the modem) and `ATD` rings.
+- **Call audio, no hardware change:** the stock firmware never did calls (its RIL was data-only, its HAL's in-call
+  tables were empty), so there was no recipe. Tracing the board showed the modem's PCM lines going through four
+  33 Ω resistors to the RT5651's *second* audio port. From the codec datasheet and a lot of test calls: modem as
+  PCM master, codec IF2 as slave in PCM mode A **with the bit clock inverted** (without it: distorted; PCM B:
+  noise), sample-rate conversion switched on through the *driver's* ASRC controls (setting the same clock
+  registers by hand gives a "frog" voice, because the driver also sets register `0xFA` and private register
+  `0xB4`), and nothing in the codec touched while a call is up (that resets the modem).
+- **48 kHz everywhere:** the call streams run the I2S clock at 48 kHz, and this kernel's fractional divider can go
+  from 44.1 kHz to 48 kHz but never back: afterwards every 44.1 kHz stream fails and `audioserver` crash-loops.
+  Android's HAL ignores the rate in its XML, so the hook patches the 44100s in the HAL's `pcm_config` structs to
+  48000 and bind-mounts the copy. Android resamples and the clock never has to switch back.
+- **A phone for Home Assistant:** Android still doesn't know about calls, so `device/phone/` (a Python service in
+  Termux, talking to Home Assistant over MQTT) owns the AT port and the audio routing, and a custom card does the
+  rest.
+
 ## Tips for the next person
 
 - Get a serial console on day one. Most of the problems above were invisible without it.
@@ -249,3 +276,13 @@ means writing one 32 MiB slot.
 - `/proc/last_kmsg` holds the previous boot's kernel log after a warm reboot.
 - Keep every experiment in the recovery slot until it has booted a dozen times, including after a full
   battery-out power cycle.
+- **Guard every write to a `/dev/ttyUSBn` node with `[ -c "$port" ]`.** The modem drops off USB now and then; a
+  `printf ... > /dev/ttyUSB3` while it's gone creates a *regular file* there, and when the modem comes back
+  ueventd can't make the device node, so every later AT command silently goes into the file. Fix: delete it and
+  `mknod` the node again (major/minor from `/sys/class/tty/ttyUSB3/dev`).
+- **In Android's shell (mksh), `( commands ) > file &` keeps a saved copy of the caller's stdout.** A background
+  job started like that holds the parent's pipe open forever, so anything waiting for the script's output (a
+  Python `communicate()`, `$(...)`) hangs even though the script has exited. Redirect with `exec` inside the
+  subshell instead: `( exec < /dev/null > file 2>&1; commands ) &`.
+- **Find your own processes by command line, not pid files.** A supervisor that survives a `kill` and restarts its
+  child leaves two copies running; scanning `/proc/*/cmdline` (and a lock file in the program itself) catches it.
