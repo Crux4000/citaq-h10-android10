@@ -128,7 +128,7 @@ on the device by `tools/super_files.py`.
 ## 7. Wi-Fi
 
 See [WIFI.md](WIFI.md). In short:
-- the stock DT names the wrong chip (it's an AP6256 with 5 GHz, not an AP6212)
+- the stock DT names the wrong chip for this terminal (it's an AP6256 with 5 GHz, not an AP6212)
 - the vendor module is built for a different kernel with a different `struct device` size, so it was
   rebuilt with the kernel's exact CRCs
 - enabling SDIO renumbered the eMMC, until the DT nodes were reordered
@@ -150,7 +150,7 @@ Android to use it took four fixes:
 
 - The stock DT lists two codecs, a **Realtek RT5651** (I2C1 0x1a) and an **Everest ES8316** (0x10), and Citaq
   fits either one with the same firmware. The reference terminal has the RT5651 (its stock boot log shows the
-  ES8316 probe failing); the second terminal (issue #1) has the ES8316, and its stock DTB is byte-identical.
+  ES8316 probe failing); the second terminal ([#4](https://github.com/Crux4000/citaq-h10-android10/issues/4)) has the ES8316, and its stock DTB is byte-identical.
 - Both can't simply be listed as two sound cards: this kernel's es8316 driver registers a codec whether or not
   the chip is there (an early test DTB gave the RT5651 terminal an ES8316 card with every control failing), and
   the two cards share i2s-8ch, which goes to whichever binds first. So the RT5651 card is the normal one, and the

@@ -95,10 +95,10 @@ The steps below. Please report back either way.
    It ends with `RESULT: sent` when the modem answers `+CMGS`. By hand it's `AT+CMGF=1`, then
    `AT+CMGS="+61400000000"`, then the text at the `>` prompt, ended with Ctrl-Z (byte 0x1A).
    Useful as a backup alert path for Home Assistant when Wi-Fi or the internet is down.
-3. **Data:** untested, see [Mobile data](#mobile-data) below. On the NL668 that means QMI on `wwan0`, for
-   example with `qmicli`/`uqmi`-style tools (not on the device yet) or the modem's own dial-up commands. Note that the kernel registers `cdc-wdm0`, but Android's ueventd
-   doesn't create `/dev/cdc-wdm0`, so QMI tools would first need the node made by hand (`mknod`, major/minor
-   from `/sys/class/usbmisc/cdc-wdm0/dev`).
+3. **Data:** works on both modems, see [Mobile data](#mobile-data) below. If you want to use QMI tools of your own
+   on the NL668: the kernel registers `cdc-wdm0`, but Android's ueventd doesn't create `/dev/cdc-wdm0`, so the node
+   has to be made by hand (`mknod`, major/minor from `/sys/class/usbmisc/cdc-wdm0/dev`). The boot hook does this
+   when the [QMI option](#faster-qmi-instead-of-ppp-fibocom-nl668-opt-in) is on.
 
 **Android's mobile data needs a RIL** (radio interface layer) that knows the modem; without one, Settings →
 Mobile network is greyed out even when the modem has registered. Stock Citaq's `ril-nl668.so` is for
@@ -121,8 +121,8 @@ Two layers are needed, and both now work on the NL668:
      tops out at roughly 10-20 Mbit/s.
    - **The modem's fast data interface** (full LTE speed): QMI on `wwan0` for the NL668 (`qmi_wwan` already
      binds), or the ME909s's own network interface: in its current USB layout it already shows up as a CDC
-     Ethernet `wwan0` (`cdc_ether`), started with Huawei's `AT^NDISDUP` plus DHCP. Neither is wired into
-     Android yet.
+     Ethernet `wwan0` (`cdc_ether`), started with Huawei's `AT^NDISDUP` plus DHCP. The NL668's is wired into
+     Android ([opt-in](#faster-qmi-instead-of-ppp-fibocom-nl668-opt-in)); the ME909s's isn't yet.
 2. **Android using it.** Android 10 sends each app's traffic over networks its connectivity service knows
    about, so a link brought up by hand mostly isn't used by apps (root shell tools do use it). That needs a
    RIL: see [Android mobile data](#android-mobile-data-opt-in).
@@ -217,9 +217,13 @@ the boot before it was a soft reboot or a cold start.
 a **cell change** reported by the modem (`+CGREG: 1,"FFFE",<cell>,7`, the terminal was hopping between five cells on
 two towers), with the RIL logging a burst of activity in the same second, its data link (`qmidial`) exiting, then
 `+CREG: 0` (not registered, *not searching*) and the USB drop 2-7 s later; each reset took the modem away for about
-17 s. That points at the RIL's data handling reacting to the cell change, rather than signal or power. Being
-tested next: the same terminal with Android mobile data switched off (`adb shell "su 0 svc data disable"`, undo
-with `svc data enable`; calls and SMS don't use it). If you use mobile data and see resets, `+CREG`/`+CGREG` lines
+17 s. That pointed at the RIL's data handling reacting to the cell change, rather than signal or power.
+
+**With mobile data off it still happens** (11-23 Dec 2026). Android mobile data was switched off on the same terminal
+(`adb shell "su 0 svc data disable"`), and over the next 12 days phoned still logged about 510 drop-outs of about
+18 s each, around 40 a day. So that isn't a workaround. The patched RIL was still loaded the whole time (the
+`/data/citaq/mobile-data` option stayed on), so it isn't ruled out; the next test is the same terminal with that
+option removed. If you see resets, `+CREG`/`+CGREG` lines
 just before them (from any AT port) would help confirm it.
 
 NL668 only; the ME909s has no QMI (its fast interface is a CDC Ethernet one, not wired up yet). Undo with
@@ -399,8 +403,9 @@ Citaq fits different modules to the same board. So far:
 
 | Module | Seen on | Status on Android 10 |
 |---|---|---|
-| Fibocom NL668-EAU | unit 1 in [DEVICES.md](DEVICES.md) | ⚠️ registers on LTE, **sends SMS**, **Android mobile data** (opt-in, PPP or QMI), **voice calls with audio** (VoLTE, RT5651 terminals, mic untested); receiving SMS unconfirmed |
+| Fibocom NL668-EAU | unit 1 in [DEVICES.md](DEVICES.md) | ⚠️ registers on LTE, **sends SMS**, **receives SMS**, **Android mobile data** (opt-in, PPP or QMI), **voice calls with audio both ways** (VoLTE, RT5651 terminals, headset mic works). Restarts now and then, see [above](#faster-qmi-instead-of-ppp-fibocom-nl668-opt-in) |
 | Huawei ME909s-120 | units 2 and 3 | ⚠️ powers up and answers AT commands (units 2 and 3), reads the SIM, **registers on LTE**, **sends and receives SMS**, **Android mobile data** (opt-in, PPP; unit 2). Only one command port (`ttyUSB2`), so SMS and mobile data can't run side by side |
+| Huawei MU709 (`12d1:1c25`) | unit 5 (H10-1) | ❓ detected, with four `ttyUSB` ports; nothing else tried yet |
 
 The ME909s sits in the same mini PCIe slot, and the boot hook powers it the same way. On unit 2 (23 Nov 2026,
 [#4](https://github.com/Crux4000/citaq-h10-android10/issues/4)) it came up under the `option` driver and

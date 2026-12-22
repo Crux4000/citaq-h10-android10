@@ -14,8 +14,8 @@ fallback.
 **The story behind it**, with photos (finding the terminal, the boot loops, the fake temperature, the Home
 Assistant side), is on Hackster: [From E-Waste Order Terminal to Home Assistant Kiosk](https://www.hackster.io/crux4000/from-e-waste-order-terminal-to-home-assistant-kiosk-f9618b).
 
-> **Tried it? Please report back, good or bad.** So far this has been done on three terminals (two Just
-> Eat builds and Citaq's generic `POS_32` build). The second one's install turned up several bugs, all fixed
+> **Tried it? Please report back, good or bad.** So far this has been done on four terminals: three
+> H10-3s (two Just Eat builds and Citaq's generic `POS_32` build) and one H10-1. The second one's install turned up several bugs, all fixed
 > now ([#4](https://github.com/Crux4000/citaq-h10-android10/issues/4)).
 > Whether it worked, half-worked or ended in maskrom, a quick
 > **[device report](https://github.com/Crux4000/citaq-h10-android10/issues/new?template=device-report.yml)**
@@ -62,7 +62,7 @@ The full story, including every boot loop and its fix, is in **[docs/PORTING-NOT
 | Wi-Fi (AP6256 or AP6255, 2.4 + 5 GHz; AP6212, 2.4 GHz) | ✅ | rebuilt `bcmdhd.ko`; AP6255 uses Cypress firmware (see [docs/WIFI.md](docs/WIFI.md)) |
 | Bluetooth (BCM4345C5 / BCM4345C0) | ✅ | speakers, headsets; see [docs/BLUETOOTH.md](docs/BLUETOOTH.md). Not working yet on the AP6212 |
 | Ethernet (RTL8152) | ✅ | |
-| 4G modem (Fibocom NL668) | ⚠️ | registers on LTE, **sends and receives SMS**, gives **Android mobile data** (opt-in, PPP, or QMI for full speed with SMS still usable), and makes and takes **voice calls with audio both ways** (VoLTE, RT5651 terminals, headset mic works). **[A phone for Home Assistant](docs/PHONE.md)**: dialler, incoming-call screen, texts, contacts. Known issue: with mobile data on, the modem can restart on cell changes (under investigation). Some units have a Huawei ME909s instead (registers on LTE, sends and receives SMS, mobile data opt-in over PPP). See [docs/MODEM.md](docs/MODEM.md) |
+| 4G modem (Fibocom NL668) | ⚠️ | registers on LTE, **sends and receives SMS**, gives **Android mobile data** (opt-in, PPP, or QMI for full speed with SMS still usable), and makes and takes **voice calls with audio both ways** (VoLTE, RT5651 terminals, headset mic works). **[A phone for Home Assistant](docs/PHONE.md)**: dialler, incoming-call screen, texts, contacts. Known issue: the modem restarts now and then ([Known issues](#known-issues)). Some units have a Huawei ME909s instead (registers on LTE, sends and receives SMS, mobile data opt-in over PPP). See [docs/MODEM.md](docs/MODEM.md) |
 | Sound (RT5651 or ES8316 + speaker amp) | ✅ | the boot hook detects which codec is fitted; Android volume works through `volshim`. Detection confirmed on both: RT5651 on the reference terminal (22 Nov 2026), ES8316 on a second terminal (21 Nov 2026); the ES8316 volume slider fix is awaiting a test |
 | Headphone jack | ✅ | built-in speakers mute while something is plugged in |
 | Brightness slider | ✅ | through `blshim` |
@@ -188,11 +188,12 @@ docs/         install, recovery, device list, hardware map, porting notes, Wi-Fi
   To check: `adb shell "grep ' /data ' /proc/mounts"` should say `fsync_mode=posix`.
 
 - **Citaq's factory test app and some till software don't work properly.** The factory app has the same package
-  name as a car settings app in the ROM (`com.hct.factory`), so it installs but the ROM's one opens. Software
+  name as a car settings app in the ROM (`com.hct.factory`), so it installs but the ROM's one opens. (`debloat.sh`
+  in INSTALL step 12 removes the ROM's one; whether Citaq's then works hasn't been tried.) Software
   that looks for `RK3368` in `/proc/cpuinfo` won't find it on this 64-bit kernel; it should check
   `ro.product.device` or `/proc/device-tree/compatible` instead.
 
-- **It runs hot. Temperature reading fixed 21 Nov 2026, which most likely also fixes the freeze
+- **It runs hot. Temperature reading fixed 21 Nov 2026, and no freezes since
   (rebuild your boot image).**
   These terminals have no heatsink on the SoC, and there are only a couple of millimetres between the
   chip and the case.
@@ -208,8 +209,9 @@ docs/         install, recovery, device list, hardware map, porting notes, Wi-Fi
     read 59 °C).
   - **First night back in service** (21–22 Nov 2026, case closed, 24–25 °C room, CPU limit 1512): 14 hours
     with no freeze. The reading moved smoothly between about 55 and 66 °C on the dashboard, with no stuck
-    values or spikes, and peaked at 80 °C (throttled) only during a Play Store update. That's one night,
-    so it isn't proof yet; this note will be updated after a week.
+    values or spikes, and peaked at 80 °C (throttled) only during a Play Store update.
+  - **A month later** (23 Dec 2026): in daily use since then with no freezes or crashes, including almost 5 days
+    without a restart.
   - **Installed before 21 Nov 2026?** Your terminal has the broken sensor. Pull, rebuild the DTB and
     boot image ([INSTALL step 5](docs/INSTALL.md#5-build-the-dtb-and-boot-image-linuxwsl)) and flash
     it to the boot slot ([Updating the boot image later](docs/INSTALL.md#updating-the-boot-image-later)).
@@ -228,18 +230,18 @@ docs/         install, recovery, device list, hardware map, porting notes, Wi-Fi
   file and run at 1.2 GHz, so update the hook as above. If you get freezes with the fixed DTB, please
   open an issue.
 
-- **The 4G modem restarts now and then (NL668 with Android mobile data on, under investigation).** It drops off
+- **The 4G modem restarts now and then (NL668, not solved).** It drops off
   USB and comes back about 17 s later; on 11 Dec 2026 the reference terminal did it about 13 times in two hours.
   Every restart followed the modem changing to another cell, with Android's data driver reacting in the same
   second. Mobile data and calls come back by themselves, but a call or text arriving in those seconds is lost.
-  If you don't need mobile data, `adb shell "su 0 svc data disable"` (undo: `svc data enable`) is being tested as
-  the workaround; calls and SMS don't use it. Details in
+  Switching Android's mobile data off (`svc data disable`) **doesn't fix it**: with it off, the reference terminal
+  still logged about 510 drop-outs in the next 12 days, around 40 a day at about 18 s each. Details in
   [docs/MODEM.md](docs/MODEM.md#mobile-data); please report if you see it.
 
 ## Warning
 
 This writes to the eMMC of a device that has no official recovery path apart from Rockchip's
-maskrom tools. It has been done on three terminals so far and works on all of them. The scripts check partition
+maskrom tools. It has been done on four terminals so far and works on all of them. The scripts check partition
 positions and MD5s before writing, and they back up what they replace. Even so, **you do this at your
 own risk**, and you should keep the full eMMC backup somewhere safe.
 

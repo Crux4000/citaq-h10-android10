@@ -134,8 +134,9 @@ and close it again (`browser_mod.close_popup` with the same `tag`) on `call_ende
   4-pole plug or a TRRS adaptor). *Call audio: Kiosk speaker only* sends nothing down the line (listen-only).
 - **Carrier voicemail** picks up unanswered calls after about 25 s, and some carriers then send a "you missed a
   call" text.
-- **Modem restarts:** with Android mobile data on, the NL668 can restart when it changes cells (see
-  [MODEM.md](MODEM.md#mobile-data)); a call or text arriving in those ~17 s is lost. phoned reconnects by itself.
+- **Modem restarts:** the NL668 drops out now and then, around 40 times a day on the reference terminal, with
+  mobile data on or off (see [MODEM.md](MODEM.md#mobile-data)). A call or text arriving in those ~18 s can be lost, so
+  don't rely on this as your only phone. phoned reconnects by itself.
 - **Not built yet** (selectable but they fall back to the normal behaviour, and the call screen says so):
   the *Assistant* call voices and other call-audio routes. A voicemail is planned too.
 

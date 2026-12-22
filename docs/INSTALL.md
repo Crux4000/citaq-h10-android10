@@ -164,7 +164,7 @@ itself. This is **untested**: please report how it goes in
 look wrong (banding, false colours), rebuild with `PANEL=v8 LVDS_BUS_FORMAT=0x1011` and flash again.
 Until step 10 the screen will be sideways; that's expected.
 
-Every terminal so far has **2 GB of RAM**, and the DTB assumes that. Check yours on stock:
+Every terminal that has reported its RAM so far has **2 GB**, and the DTB assumes that. Check yours on stock:
 `adb shell grep MemTotal /proc/meminfo` should say about 1,900,000 kB. If it says about 950,000 kB (1 GB),
 add `RAM_MB=1024` in front of the `make_citaq_a10_dtb.sh` command. That's untested, so please open an
 issue too. `flash_slot.py` (step 8) refuses to write an image built for more RAM than the terminal has.
@@ -253,7 +253,7 @@ To go back to stock at any point, `adb reboot` (normal boot = stock 5.1 until st
 mkdir install
 cp device/citaq-boot.sh src/out/ilits.bin src/out/blshim src/out/volshim src/out/propset install/
 cp src/thermalstub/thermalstub.jar install/
-cp ~/Downloads/bcmdhd.ko install/                 # from this repo's releases page
+cp ~/Downloads/bcmdhd-citaq.ko install/bcmdhd.ko  # from this repo's releases page (note the new name)
 # optional: Bluetooth (the config + both firmware files; the right one is picked at runtime)
 cp device/bt/bt_vendor.conf install/
 curl -L -o install/BCM4345C5.hcd https://raw.githubusercontent.com/armbian/firmware/bf5f7a802b8e1998e6bf95daed5ea965441af83d/BCM4345C5.hcd

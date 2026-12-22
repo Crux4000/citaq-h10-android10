@@ -32,7 +32,8 @@ three modules, and the Fibocom and ME909s modems power up and answer AT commands
 - **Sound:** RT5651. The boot hook's codec detection picks it and sound plays (22 Nov 2026).
 - **4G modem:** Fibocom NL668-EAU. With an active SIM it registers on LTE, sends SMS and gives Android
   mobile data through the patched RIL (opt-in `/data/citaq/mobile-data`, 26 Nov 2026), over PPP or over QMI
-  (`mobile-data-qmi`); receiving SMS unconfirmed (the SIM may be data-only). See [MODEM.md](MODEM.md).
+  (`mobile-data-qmi`). With a voice SIM it also receives SMS and makes and takes calls with audio both ways
+  (11 Dec 2026). See [MODEM.md](MODEM.md).
 
 ### 2: Citaq H10-3, shipped with Android 6.0
 
@@ -124,7 +125,7 @@ three modules, and the Fibocom and ME909s modems power up and answer AT commands
 - **It's an RK3368 with 2 GB of RAM**, not the RK3288 with 1 GB that's usually listed for the H10-1. Every
   check in [INSTALL.md step 1](INSTALL.md#1-check-the-terminal) passed (22 Dec 2026).
 - **Stock build:** `20190730.JE.H10.5.1.0003`, `userdebug`, the oldest Just Eat build so far.
-- **Board:** marking not reported. eMMC 16 GB, Toshiba (`016G70`, maker ID `0x11`), p16 is 18,333,696 sectors,
+- **Board:** marking not reported, and neither is where the board and JP2 sit in an H10-1's case. eMMC 16 GB, Toshiba (`016G70`, maker ID `0x11`), p16 is 18,333,696 sectors,
   like units 2 and 3. MemTotal 2,048,020 kB on stock.
 - **Checks on stock:** `ili2105_ts/2-0041` (Ilitek touch), `rt5651/1-001a`, `rk818/0-001c`, `syr82x/0-0040`,
   the same as unit 3.

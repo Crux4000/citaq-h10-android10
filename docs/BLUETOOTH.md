@@ -1,7 +1,8 @@
 # Bluetooth
 
-Citaq fits one of two Wi-Fi/Bluetooth modules: an **AP6256** (Bluetooth **BCM4345C5**, the reference
-terminal) or an **AP6255** (Bluetooth **BCM4345C0**, a second terminal). Either way the Bluetooth half is on
+Citaq fits one of three Wi-Fi/Bluetooth modules: an **AP6256** (Bluetooth **BCM4345C5**, the reference
+terminal), an **AP6255** (Bluetooth **BCM4345C0**) or, on one H10-1, an **AP6212**
+([not working yet](#ap6212-not-working-yet)). On the first two the Bluetooth half is on
 **UART0** (`/dev/ttyS0`). The Android 10 port drives it with the PX5 ROM's own Bluetooth stack and Broadcom
 `libbt-vendor.so`. Four things had to be fixed before it worked:
 

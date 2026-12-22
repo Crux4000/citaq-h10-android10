@@ -38,6 +38,10 @@ them.
 - **Android 10 is the default and it won't boot:** press **RECOVER** on the compute board (behind the
   screen, next to the debug pads) while powering on. That boots the recovery slot, which holds a
   spare copy of a known-good image. From there, rewrite the boot slot with `flash_slot.py`.
+- **It won't boot an image you just flashed, and serial says `boot or recovery image sha mismatch!`:** the image was
+  changed after it was built (the serial number edited, for example), so its header hash is wrong. The board may end
+  up in rockusb. Boot the other slot as above, rebuild the image with `build_px5_a10.py` and flash it again. Since
+  23 Dec 2026 `flash_slot.py` refuses such an image before writing it.
 - **Kernel panic:** it reboots by itself after 5 s.
 - **Stuck on the boot logo after changing the boot hook:** adbd is already running under the boot
   animation, so plug into JP2 and fix it from there, for example by restoring your previous
@@ -75,6 +79,23 @@ every boot, so it fixes itself. If it doesn't, check `/data/citaq/rk818.log` (it
 `rt5651 codec bound (sound card: ok)` after a cold boot), `/data/citaq/sound.log` (which codec was found and
 whether the sound card came up) and that `/data/citaq/ilits` exists. See
 [HARDWARE.md](HARDWARE.md#rk818-pmic) for the registers.
+
+## What the boot hook's logs say
+
+All in `/data/citaq/`, for example `adb shell "su 0 cat /data/citaq/sound.log"`:
+
+| Log | What's in it |
+|---|---|
+| `launch.log` | rotation, density and opening the Home Assistant app |
+| `rotation.log` | each time auto-rotate came back on and was reset |
+| `data-mount.log` | the `/data` remount (`rc=0` = worked) |
+| `sound.log`, `codec` | which sound chip was found, and whether the card came up |
+| `rk818.log` | power rails, Wi-Fi and sound chip restored after a full power-off |
+| `power.log` | clean shutdowns from the back switch |
+| `wifi-reboot.log` | Wi-Fi taken down before a reboot |
+| `cpu.log` | the CPU limit that was set |
+| `modem.log`, `ril/ril.log` | which modem came up; the mobile data patch |
+| `blshim.log`, `volshim.log`, `propset.log`, `thermalstub.log` | the brightness, volume, serial number and thermal helpers |
 
 ## Worst case: nothing boots at all
 

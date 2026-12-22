@@ -31,7 +31,7 @@ harmless. CN3/CN7 are empty footprints and aren't needed.
 | Audio | **Realtek RT5651** on I2C1 @ 0x1a **or Everest ES8316** @ 0x10 (Citaq fits either; same stock firmware, which lists both - the boot hook detects which and binds the matching sound card, result in `/data/citaq/codec`), i2s-8ch, MCLK = SCLK_I2S_8CH_OUT; speaker amp gpio0 C3 (gpio19), **active high**. The headphone jack and the speaker amp share the headphone output, so the boot hook mutes the amp while the jack is in. The ES8316 has no line out; its speaker amp is the same pin |
 | Printer | 80 mm thermal, ESC/POS, **UART1 → /dev/ttyS1, 115200, CTS flow control**, 552 dots wide. Buzzer off: `1F 1B 1F 50 42` (Citaq-specific; `1F 1B 1F 50 40` didn't silence it, so it's probably buzzer on, untested). Answers ESC/POS `DLE EOT 1-4` status queries even when offline; reply bytes in [HOME-ASSISTANT.md](HOME-ASSISTANT.md#when-the-printer-has-a-problem). CTS only drops when its buffer is full, not on lid open or paper out. The printer's self-test page says `DTR/DSR`; that's its own name for the setting. CTS is the only flow-control line wired to this UART, so keep `crtscts` on |
 | LEDs | red **gpio124**, blue **gpio106** (1 = on), on the LED-strip header CN5, see [LED header (CN5)](#led-header-cn5) |
-| USB | internal GL850G hub (1-1) → 4G modem (1-1.1): Fibocom NL668-EAU, or Huawei ME909s-120 on some units (see [MODEM.md](MODEM.md)); rear hub GL850G (1-1.3) → 3 ports + RTL8152 Ethernet (1-1.3.4) |
+| USB | internal GL850G hub (1-1) → 4G modem (1-1.1): Fibocom NL668-EAU, or on some units a Huawei ME909s-120 or MU709 (see [MODEM.md](MODEM.md)); rear hub GL850G (1-1.3) → 3 ports + RTL8152 Ethernet (1-1.3.4) |
 | JP2 | internal micro-USB = dwc2 OTG (`usb@ff580000`) = adb port |
 | CN13 / CN14 / CN18 | internal USB headers on the compute board (CN18 is the rear I/O board's link), see [Spare internal USB ports](#spare-internal-usb-ports) |
 | Debug UART | UART2: **TP17** board TX, **TP18** board RX, **TP19** GND, 3.3 V, 115200 |
@@ -160,6 +160,16 @@ Things to know:
   doesn't use (e.g. F1 to F6) and something on the terminal has to turn them into an HA call, for example
   Tasker or Automate calling a webhook. The HA app doesn't pass key presses on.
 - Only one button can be read at a time. Pressing two at once reads as whichever pulls the line lowest.
+
+## Speaker override
+
+The boot hook mutes the built-in speakers while something is in the headphone jack. To force them, put `on` or
+`off` in `/data/citaq/speaker`; it takes effect within a second. Delete the file to go back to automatic:
+
+```sh
+adb root
+adb shell "echo off > /data/citaq/speaker"
+```
 
 ## Other GPIOs
 
@@ -300,7 +310,7 @@ In service, back in the case (21–22 Nov 2026, 24–25 °C room, CPU limit 1512
 | Overnight, hourly means | 38–42 °C | 60–66 °C (hourly peaks 75–79 °C) |
 | Play Store update, load ~6 | up to 42 °C | peak 80 °C, throttled, back down within the hour |
 
-No freeze in the first 14 hours, no stuck values or spikes, and nothing from the tsadc or thermal code in
+No freeze in the first 14 hours (or in the month of daily use since, to 23 Dec 2026), no stuck values or spikes, and nothing from the tsadc or thermal code in
 `dmesg` after boot. The probe sits in the case air rather than on the chip here, so the gap to the reported
 temperature is larger than on the bench.
 
