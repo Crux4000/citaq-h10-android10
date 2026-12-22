@@ -59,8 +59,8 @@ The full story, including every boot loop and its fix, is in **[docs/PORTING-NOT
 | GPU (PowerVR Rogue G6110) | ✅ | GLES 3.1, 200/288/400 MHz DVFS |
 | Display 1024×768 LVDS | ✅ | JEIDA 24-bit; rotated 180° for the assembled case. Citaq V8 (portrait, 6-bit panel): `PANEL=v8` option, untested |
 | Touch (Ilitek ILI2105) | ✅ | userspace driver `ilits` (I2C → uinput), 2 fingers |
-| Wi-Fi (AP6256 or AP6255, 2.4 + 5 GHz) | ✅ | rebuilt `bcmdhd.ko`; AP6255 uses Cypress firmware (see [docs/WIFI.md](docs/WIFI.md)) |
-| Bluetooth (BCM4345C5 / BCM4345C0) | ✅ | speakers, headsets; see [docs/BLUETOOTH.md](docs/BLUETOOTH.md) |
+| Wi-Fi (AP6256 or AP6255, 2.4 + 5 GHz; AP6212, 2.4 GHz) | ✅ | rebuilt `bcmdhd.ko`; AP6255 uses Cypress firmware (see [docs/WIFI.md](docs/WIFI.md)) |
+| Bluetooth (BCM4345C5 / BCM4345C0) | ✅ | speakers, headsets; see [docs/BLUETOOTH.md](docs/BLUETOOTH.md). Not working yet on the AP6212 |
 | Ethernet (RTL8152) | ✅ | |
 | 4G modem (Fibocom NL668) | ⚠️ | registers on LTE, **sends and receives SMS**, gives **Android mobile data** (opt-in, PPP, or QMI for full speed with SMS still usable), and makes and takes **voice calls with audio both ways** (VoLTE, RT5651 terminals, headset mic works). **[A phone for Home Assistant](docs/PHONE.md)**: dialler, incoming-call screen, texts, contacts. Known issue: with mobile data on, the modem can restart on cell changes (under investigation). Some units have a Huawei ME909s instead (registers on LTE, sends and receives SMS, mobile data opt-in over PPP). See [docs/MODEM.md](docs/MODEM.md) |
 | Sound (RT5651 or ES8316 + speaker amp) | ✅ | the boot hook detects which codec is fitted; Android volume works through `volshim`. Detection confirmed on both: RT5651 on the reference terminal (22 Nov 2026), ES8316 on a second terminal (21 Nov 2026); the ES8316 volume slider fix is awaiting a test |
@@ -83,7 +83,8 @@ The full story, including every boot loop and its fix, is in **[docs/PORTING-NOT
 
 You need **all** of these. The scripts check most of them and stop if something doesn't match.
 
-- **Citaq H10-3** with the `CTE-RK3368-V1.0` board and a 16 GB eMMC (`ro.board.platform=rk3368`)
+- **Citaq H10-3** with the `CTE-RK3368-V1.0` board and a 16 GB eMMC (`ro.board.platform=rk3368`). One **H10-1**
+  works too, but others may have a different chip, so check
 - the stock **userdebug** build, so `adb root` works. Ex-Menulog units with build
   `20220926.JE.H10.5.1.0005` (`ro.product.device=justeat_32`) are. Check with
   `adb shell getprop ro.build.type`. A `user` build can't be rooted this way.
@@ -177,6 +178,20 @@ docs/         install, recovery, device list, hardware map, porting notes, Wi-Fi
   (Not sure which module you have? `adb shell "dmesg | grep -m1 'chip:0x4345'"` shows `rev:0x9` on an
   AP6256 and `rev:0x6` on an AP6255.)
 
+- **A power cut could lose data an app had just saved (fixed 23 Dec 2026).** The car firmware mounts `/data` with
+  `fsync_mode=nobarrier`, so a save isn't guaranteed to be on the eMMC when the app is told it is. The boot hook
+  now switches that to the normal mode. The same update sets the density to 160 and stops auto-rotate turning the
+  screen upside down.
+  **Installed before 23 Dec 2026?** Update the hook: `git pull`, `adb root`,
+  `adb push device/citaq-boot.sh /data/citaq/ilits`, `adb shell chmod 755 /data/citaq/ilits`, `adb reboot`. If you
+  use [the phone](docs/PHONE.md), run its installer again afterwards, because it adds a section to the hook.
+  To check: `adb shell "grep ' /data ' /proc/mounts"` should say `fsync_mode=posix`.
+
+- **Citaq's factory test app and some till software don't work properly.** The factory app has the same package
+  name as a car settings app in the ROM (`com.hct.factory`), so it installs but the ROM's one opens. Software
+  that looks for `RK3368` in `/proc/cpuinfo` won't find it on this 64-bit kernel; it should check
+  `ro.product.device` or `/proc/device-tree/compatible` instead.
+
 - **It runs hot. Temperature reading fixed 21 Nov 2026, which most likely also fixes the freeze
   (rebuild your boot image).**
   These terminals have no heatsink on the SoC, and there are only a couple of millimetres between the
@@ -239,6 +254,9 @@ own risk**, and you should keep the full eMMC backup somewhere safe.
   and the AP6255 Wi-Fi/Bluetooth module. They also pinned down the AP6255 Wi-Fi drop and proved the firmware that
   fixes it, and their heat report led to the safer default CPU limit. Every terminal after the
   first installs more easily because of it. Thank you!
+- **[@nGestionAlbert](https://github.com/nGestionAlbert)**, first to install it on an H10-1 and first with an
+  AP6212. They found the density, auto-rotate and `/data` problems (and the fix for each), and worked out how to
+  install the boot hook without opening the case. Thank you!
 
 ## Support
 

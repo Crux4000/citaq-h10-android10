@@ -66,6 +66,19 @@ def read_stock(path):
     return r[:ps], ps, second
 
 
+def stored_and_real_id(img):
+    """(hash stored in an ANDROID! image's header, hash its contents really have), both as 20 bytes."""
+    ks, _, rs, _, ss, _, _, ps = struct.unpack('<8I', img[8:40])
+    pg = lambda n: (n + ps - 1) // ps * ps
+    h = hashlib.sha1()
+    off = ps
+    for size in (ks, rs, ss):
+        h.update(img[off:off + size]); h.update(struct.pack('<I', size))
+        off += pg(size)
+    h.update(img[0x20:0x240])
+    return img[0x240:0x254], h.digest()
+
+
 def pack(header_page, ps, kernel, ramdisk, second, max_size=32 * 1024 * 1024):
     """Pack kernel/ramdisk/second behind a copy of the stock header with the Rockchip id hash.
     Output is padded to a whole number of 16 KiB blocks (the dd block size used everywhere)."""

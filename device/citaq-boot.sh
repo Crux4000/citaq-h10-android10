@@ -12,6 +12,17 @@ setprop ro.config.media_vol_default 10
 #      "Insane Audio" logo; the logo choice normally comes from the car MCU). Bind our own 1024x768 PNG over it -
 #      first thing, so it is in place before bootanim (~3 s) opens it. Delete /data/citaq/bootlogo.png to undo.
 [ -f /data/citaq/bootlogo.png ] && mount -o bind /data/citaq/bootlogo.png /system/media/defaultlogo_h.png
+# 0a) /data: make fsync() really reach the eMMC. The PX5 fstab mounts it with fsync_mode=nobarrier, so an app that
+#     saves something and waits for it can still lose it in a power cut. f2fs resets every option that isn't listed
+#     on a remount, so pass back everything that is active now with just that one changed (issue #11, 23 Dec 2026).
+while read -r d m t o r; do
+  [ "$m" = /data ] && [ "$t" = f2fs ] || continue
+  case ",$o," in *,fsync_mode=nobarrier,*) ;; *) break ;; esac
+  o=$(echo "$o" | sed 's/fsync_mode=nobarrier/fsync_mode=posix/; s/,seclabel//')
+  mount -o "remount,$o" /data
+  echo "$(date) /data remount rc=$?" > /data/citaq/data-mount.log
+  break
+done < /proc/mounts
 # 00) RK818 PMIC rails. There is no RK818 driver in this kernel, so the rails keep whatever the PMIC last had;
 #     a battery pull resets it to OTP defaults (LDO1/2/4/6/8 off, LDO6 0.8 V, vdd_logic 1.1 V), which kills
 #     the LCD logic supply and the touch panel (vcc_tp). Restore the stock Citaq values (citaq310.dts):
@@ -405,8 +416,25 @@ fi
   r=$(head -c 1 /data/citaq/rotation 2>/dev/null | tr -dc 0-3)
   [ -n "$r" ] && rot=$r
   echo "$(date) user_rotation $rot"
+  # Density: the PX5 default is 240 dpi (a 7" car screen), so everything is drawn 1.5x too big for a 10" panel.
+  # Stock Citaq used 160. Only set when nobody has chosen one yet, so `wm density 200` sticks. Create
+  # /data/citaq/no-density to keep 240. Done before the rotation, because changing it can turn auto-rotate on.
+  if [ ! -f /data/citaq/no-density ] && ! wm density | grep -q Override; then
+    wm density 160; echo "$(date) density 160"; sleep 2
+  fi
   settings put system accelerometer_rotation 0
   settings put system user_rotation $rot
+  # Rotation watchdog: a display reconfigure (wm density, adb install -r over a running app, an aborted monkey)
+  # can turn auto-rotate back on. There's no sensor, so Android then shows the panel's native way up: upside down
+  # in an assembled H10. Put it back (issue #11). Resets are logged in /data/citaq/rotation.log.
+  ( while :; do
+      if [ "$(settings get system accelerometer_rotation 2>/dev/null)" = 1 ]; then
+        settings put system accelerometer_rotation 0
+        settings put system user_rotation $rot
+        echo "$(date) auto-rotate came back on, reset to $rot" >> /data/citaq/rotation.log
+      fi
+      sleep 15
+    done ) > /dev/null 2>&1 &
   # No GPS on the Citaq (its HAL points at a dummy pty, see 00b5): keep the GPS location provider off, or
   # every location request blocks the system foreground thread for 5 s waiting on the dummy port.
   settings put secure location_providers_allowed -gps

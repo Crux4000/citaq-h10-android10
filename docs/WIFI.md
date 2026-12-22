@@ -53,6 +53,10 @@ At boot, the driver detects the chip as BCM4345 rev 9 and loads `fw_bcm43456c5_a
 instead; the vendor image has its files too (`fw_bcm43455c0_ag.bin`, `nvram_ap6255.txt`), and the same
 driver picks them by chip revision.
 
+**AP6212.** One terminal, an H10-1 ([unit 5](DEVICES.md)), has a real AP6212 (BCM43438, SDIO ID `02D0:A9A6`).
+It works with the same driver and no changes; the PX5 image has its firmware and `nvram_ap6212.txt` too. That
+chip is 2.4 GHz only.
+
 **AP6255 firmware crash.** On the first AP6255 terminal, `fw_bcm43455c0_ag.bin` (Broadcom, from the
 PX5 image) trapped about every 13 minutes (`TRAP` / `FIRMWARE HALTED` in `dmesg`, same program counter
 each time), and Wi-Fi stayed down until it was toggled. The image also carries Cypress's build for the

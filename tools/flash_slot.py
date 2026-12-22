@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Write a boot image to the Citaq H10-3's boot or recovery slot over adb - with checks.
 
-usage: flash_slot.py <adb> <boot|recovery> <image.img> [--yes]
+usage: flash_slot.py <adb> <boot|recovery> <image.img> [--yes] [--skip-hash-check]
 
   recovery   test slot: `adb reboot recovery` boots it, a plain power-on still boots stock.
   boot       default slot: every normal power-on / reboot boots it.
+
+Before anything else it checks the hash in the image's header. U-Boot refuses to boot an image whose hash is
+wrong, which is what happens if the image is edited after build_px5_a10.py made it (changing the serial number,
+for example). --skip-hash-check turns that check off.
 
 What it does, in order (stops at the first problem, before anything is written):
   1. adb root, works out whether the terminal is on stock Android 5.1 or the Android 10 port
@@ -26,6 +30,8 @@ import functools
 import shutil
 import subprocess
 import sys
+
+import rkbootimg
 
 BLK = 16384
 MIB = 1024 * 1024
@@ -83,8 +89,21 @@ def check_ram(adbexe, img):
         print(f'  note: the image only uses {built[0] // 1024} GB of this terminal\'s RAM')
 
 
+def check_hash(image, img):
+    """Stop if U-Boot would refuse the image ("boot or recovery image sha mismatch!")."""
+    if img[:8] != b'ANDROID!':
+        return                                     # KRNL images have no such hash
+    stored, real = rkbootimg.stored_and_real_id(img)
+    if stored != real:
+        sys.exit(f'{image}: the hash in the header is wrong, so the terminal would refuse to boot it.\n'
+                 f'  header {stored.hex()}\n  should be {real.hex()}\n'
+                 'Was it edited after it was built? Rebuild it with build_px5_a10.py (INSTALL.md step 5) - '
+                 'nothing written.\n(--skip-hash-check writes it anyway.)')
+    print(f'{os.path.basename(image)}: header hash OK')
+
+
 def main():
-    a = [x for x in sys.argv[1:] if x != '--yes']
+    a = [x for x in sys.argv[1:] if x not in ('--yes', '--skip-hash-check')]
     yes = '--yes' in sys.argv
     if len(a) != 3 or a[1] not in SLOTS:
         sys.exit(__doc__)
@@ -95,6 +114,8 @@ def main():
         sys.exit(f'{image} is not a boot image (no ANDROID! or Rockchip KRNL header)')
     if len(img) % BLK or len(img) // BLK > SLOT_BLOCKS:
         sys.exit(f'{image}: {len(img)} bytes - must be whole 16 KiB blocks and at most 32 MiB')
+    if '--skip-hash-check' not in sys.argv:
+        check_hash(image, img)
     nblk = len(img) // BLK
     want = hashlib.md5(img).hexdigest()
 

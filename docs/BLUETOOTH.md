@@ -121,6 +121,23 @@ AdapterState: ON : entered
 `bt_upio: open(/proc/bluetooth/sleep/...) failed: Permission denied` is harmless: there's no
 low-power-mode interface, so the chip just stays awake.
 
+## AP6212: not working yet
+
+One terminal ([unit 5](DEVICES.md)) has an AP6212. What's known so far
+([#11](https://github.com/Crux4000/citaq-h10-android10/issues/11)):
+
+- The chip calls itself `BCM43430A1`, but the library changes that to `BCM43438A1` (`Updated Target name` in
+  logcat), so the firmware file has to be called **`BCM43438A1.hcd`**.
+- The Raspberry Pi's `BCM43430A1.hcd` (MD5 `6da8b6557f3a75cca09dc22ebdb7262f`) loads, then the chip stops
+  answering when the UART goes to 1.5 Mbaud. That file is built for a 37.4 MHz crystal and the AP6212 has a
+  26 MHz one, which is probably why.
+- **To try (untested):** Armbian's
+  [`ap6212/bcm43438a1.hcd`](https://raw.githubusercontent.com/armbian/firmware/23b70268dc07e13a7ed4a38c5bf4794443358dfd/ap6212/bcm43438a1.hcd),
+  which is labelled `26MHz AP6212A1` inside. 33,376 bytes, MD5 `a2d5ce5416f432ae75c48f1758c52004`.
+
+`install_data.py` doesn't accept an AP6212 file yet. Until one is confirmed, leave `bt_vendor.conf` and the
+`.hcd` out of the install folder, and it skips Bluetooth.
+
 ## Checking it
 
 ```sh

@@ -226,7 +226,8 @@ Run the patches **in this order**, because each one checks the bytes it expects 
 ```sh
 python tools/flash_slot.py adb recovery citaq-a10.img
 ```
-It checks the slot position, saves `recovery-backup-<time>.img` (keep it!), pushes the image,
+It checks the image's header hash (U-Boot won't boot an image that was edited after it was built) and the
+slot position, saves `recovery-backup-<time>.img` (keep it!), pushes the image,
 checks the MD5, asks you to confirm, writes, and reads it back.
 
 ## 9. First boot
@@ -280,7 +281,21 @@ Bluetooth is ready too; switch it on from quick settings (if the tile does nothi
 > (`user_rotation 1`) on a V8 (DTB built with `PANEL=v8`). On the bench an H10's picture will be upside
 > down. To choose a different rotation, put one digit in `/data/citaq/rotation` (0 = the panel's native
 > way up, 1 = 90°, 2 = 180°, 3 = 270°), for example `adb shell "echo 3 > /data/citaq/rotation"`, then
-> reboot. Touch follows the rotation.
+> reboot. Touch follows the rotation. If auto-rotate comes back on (changing the density can do it), the hook
+> puts the rotation back within about 15 seconds.
+
+> The hook also sets the screen density to 160, as on stock (the car firmware's 240 draws everything 1.5 times
+> too big). To pick another size, run `adb shell wm density 200`; it's remembered. To keep 240, run
+> `adb shell "touch /data/citaq/no-density; wm density reset"`.
+
+### Without opening the case (experimental)
+
+This step normally needs JP2, because Android 10 has no network until the hook is in. The owner of
+[unit 5](DEVICES.md) got round that from **stock 5.1 over Wi-Fi**: they built a `/data` filesystem on the PC with
+the hook files already in it, and wrote its first 128 MiB to where Android 10 keeps `/data`. It replaces
+everything on Android 10's `/data`, it's been done on **one** terminal, and there's no script for it here yet.
+The steps are in [#11](https://github.com/Crux4000/citaq-h10-android10/issues/11). If something goes wrong you
+may still have to open the case.
 
 ## 11. Make Android 10 the default boot
 

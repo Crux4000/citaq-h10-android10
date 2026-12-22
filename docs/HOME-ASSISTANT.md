@@ -73,6 +73,17 @@ byte counter until every byte has gone. The boot hook sets the port to 115200 ra
 control and makes it writable. Feed, cut, cash-drawer-kick and printer-buzzer-off
 (`kiosk_buzzer_off`) scripts are included too.
 
+**Reading the printer's replies from your own script:** keep the port open while you ask and listen. Every
+`> /dev/ttyS1` opens and closes it, and a reply that arrives while it's closed is lost.
+```sh
+exec 3<>/dev/ttyS1
+stty -F /dev/ttyS1 115200 raw -echo crtscts min 0 time 20
+printf '\020\004\001' >&3                       # DLE EOT 1
+dd bs=1 count=1 <&3 2>/dev/null | od -An -tx1    # 16 = online
+exec 3>&-
+stty -F /dev/ttyS1 min 1 time 0                  # back to how the boot hook leaves it
+```
+
 ### When the printer has a problem
 
 Every job asks the printer first (ESC/POS `DLE EOT`, about half a second). If the lid is open, the

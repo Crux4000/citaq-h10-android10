@@ -14,13 +14,14 @@ Failures and "only ran the checks" reports are just as welcome as successes.
 | 2 | Citaq H10-3 (shipped with Android 6.0) | `POS_32-userdebug-20211101.1015` | ES8316 | AP6255 | ✅ Works | [#4](https://github.com/Crux4000/citaq-h10-android10/issues/4) |
 | 3 | Citaq H10-3 (ex-Menulog, green pre-rebrand) | `20200303.JE.H10.5.1.0004` | RT5651 | AP6255 | ✅ Installed, running Android 10 | [netguycode/citaq#32](https://github.com/netguycode/citaq/issues/32) |
 | 4 | **Citaq V8** (portrait screen, on Android 6.0.1) | `POS-userdebug-20211130.1225` | RT5651 | AP6256 | ❓ Checks only. V8 screen option ready to test (`PANEL=v8`); needs 5.1.1 first | [#6](https://github.com/Crux4000/citaq-h10-android10/issues/6) |
+| 5 | **Citaq H10-1** (ex-Just Eat) | `20190730.JE.H10.5.1.0003` | RT5651 (not played yet) | **AP6212** | ✅ Installed, Android 10 is the default boot. Bluetooth doesn't work yet | [#11](https://github.com/Crux4000/citaq-h10-android10/issues/11) |
 
-All four boards are marked **CTE-RK3368-V1.0**, have a 16 GB eMMC and a `userdebug` stock build, and
-units 1 and 2 carry byte-for-byte the same stock device tree. Unit 4 is a different model, a Citaq V8,
+Units 1 to 4 are marked **CTE-RK3368-V1.0** (unit 5's marking hasn't been reported). All five have a 16 GB
+eMMC and a `userdebug` stock build, and units 1 and 2 carry byte-for-byte the same stock device tree. Unit 4 is a different model, a Citaq V8,
 built on the same board; its device tree differs from the H10-3's only in the screen settings. Citaq fits different sound, Wi-Fi/Bluetooth,
 eMMC and 4G modem chips to boards that look identical, and mixes them independently: unit 3 has unit 1's
-sound chip and unit 2's Wi-Fi module and 4G modem. The port detects or supports both sound chips and both
-Wi-Fi modules, and both modems power up and answer AT commands.
+sound chip and unit 2's Wi-Fi module and 4G modem. The port supports both sound chips and Wi-Fi on all
+three modules, and the Fibocom and ME909s modems power up and answer AT commands.
 
 ### 1: Citaq H10-3, ex-Menulog / Just Eat
 
@@ -118,6 +119,23 @@ Wi-Fi modules, and both modems power up and answer AT commands.
   `ME909s-120p V2`), like units 2 and 3.
 - **Result:** not installed yet.
 
+### 5: Citaq H10-1, ex-Just Eat
+
+- **It's an RK3368 with 2 GB of RAM**, not the RK3288 with 1 GB that's usually listed for the H10-1. Every
+  check in [INSTALL.md step 1](INSTALL.md#1-check-the-terminal) passed (22 Dec 2026).
+- **Stock build:** `20190730.JE.H10.5.1.0003`, `userdebug`, the oldest Just Eat build so far.
+- **Board:** marking not reported. eMMC 16 GB, Toshiba (`016G70`, maker ID `0x11`), p16 is 18,333,696 sectors,
+  like units 2 and 3. MemTotal 2,048,020 kB on stock.
+- **Checks on stock:** `ili2105_ts/2-0041` (Ilitek touch), `rt5651/1-001a`, `rk818/0-001c`, `syr82x/0-0040`,
+  the same as unit 3.
+- **Wi-Fi:** **AP6212** (BCM43438, SDIO ID `02D0:A9A6`), the first one seen. 2.4 GHz only. Works with no changes.
+- **Bluetooth:** not working yet. The Raspberry Pi firmware loads, then the chip stops answering; see
+  [BLUETOOTH.md](BLUETOOTH.md#ap6212-not-working-yet).
+- **4G modem:** Huawei MU709 (`12d1:1c25`), detected but not tried.
+- **Working:** GPU, display, touch, Wi-Fi, USB ports, receipt printer. **Not tried yet:** sound, Ethernet, LEDs.
+- **Install:** the boot hook went on over Wi-Fi without opening the case
+  ([how](INSTALL.md#without-opening-the-case-experimental)).
+
 ## Not tried yet
 
 These use the same RK3368 chip, so the PX5 Android 10 build should be able to run on them **in
@@ -130,7 +148,7 @@ slot) and [Tips for the next person](PORTING-NOTES.md#tips-for-the-next-person) 
 | Device | Why it's interesting | Status |
 |---|---|---|
 | **Citaq H10-3 with a different stock build** | The root method needs a `userdebug` build. Citaq's generic `POS_32-userdebug` build and the older Just Eat `…0004` build are `userdebug` too (see above), and so is Citaq's Android 6.0 `POS-userdebug` build, though it uses a different partition layout. Other builds are still unknown. | ⚠️ three more found |
-| Other Citaq models | Worth checking `ro.board.platform`. If it says `rk3368`, the port is a DTB away. The V8 (unit 4 above) uses the H10-3's board with a different screen. Watch the name: Citaq kept "H10" for its 10" all-in-one POS across chips, and only the **H10-3** is RK3368. The **H10-1 and H10-2 are RK3288**, and so is the Android 8 "H10" (its firmware won't help this port; [#7](https://github.com/Crux4000/citaq-h10-android10/issues/7)). | ⚠️ V8 reported |
+| Other Citaq models | Worth checking `ro.board.platform`. If it says `rk3368`, the port is a DTB away. The V8 (unit 4 above) uses the H10-3's board with a different screen. Watch the name: Citaq kept "H10" for its 10" all-in-one POS across chips, and the name doesn't tell you the chip. The **H10-3** is RK3368 and so is **at least one H10-1** (unit 5 above), but other H10-1 and H10-2 units are reported to be RK3288, and so is the Android 8 "H10" (its firmware won't help this port; [#7](https://github.com/Crux4000/citaq-h10-android10/issues/7)). | ⚠️ V8 and H10-1 reported |
 | Beelink i68 / Tronsmart Orion R68 | RK3368 TV boxes from 2015. Rockchip shipped DTBs for the Orion R68 and similar boards | ❓ |
 | GeekBox | RK3368 box with a public Android 5.1 SDK and kernel source | ❓ |
 | Zidoo X6 Pro, Ugoos UT4, Kingnovel R8, Rikomagic MK68 | RK3368 TV boxes | ❓ |
