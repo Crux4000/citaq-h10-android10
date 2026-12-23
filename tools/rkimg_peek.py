@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Look inside a Rockchip firmware image (update.img), read-only. No terminal needed.
 
-usage: rkimg_peek.py <firmware.zip | update.img>
+usage: rkimg_peek.py <firmware.zip | update.img> [--extract name[,name,...]]
 
 Works on Windows, macOS and Linux with plain Python 3. Takes a firmware .zip as downloaded
 (reads the update.img inside it) or a bare update.img. It only READS that file.
@@ -11,6 +11,14 @@ kernel command line), and for each device tree in the resource image the screen 
 Also saves parameter.txt, resource.img, the .dtb file(s), uboot.img, trust.img and the loader
 into a new folder next to the input, named <input>-peek, and prints their md5s, the U-Boot
 version and any SD-card related strings in the bootloader parts.
+
+With --extract it also writes the partitions you name, so step 3 of INSTALL.md needs no
+RKDevTool and works on Linux and macOS too:
+
+  rkimg_peek.py 'CHS7_PX5_10.0_IMG(20200603).zip' --extract boot,super
+
+Those are copied in chunks straight out of the zip, so super.img does not have to fit in
+memory, and each one's md5 is printed. Partitions are read in the order they are stored.
 """
 import hashlib
 import os
@@ -52,6 +60,31 @@ class Reader:
         if len(data) != n:
             raise RuntimeError('file ended early')
         return data
+
+    def copy_at(self, off, n, path, chunk=8 << 20):
+        """Copy n bytes at off into path, a chunk at a time. Returns the md5.
+
+        For partitions too big to hold in memory (super.img is 2.3 GB).
+        """
+        if off < self.pos:
+            raise RuntimeError(f'need to go back to {off:#x} (at {self.pos:#x})')
+        skip = off - self.pos
+        while skip:
+            b = self.f.read(min(skip, 1 << 20))
+            if not b:
+                raise RuntimeError('file ended early')
+            skip -= len(b)
+        h, left = hashlib.md5(), n
+        with open(path, 'wb') as out:
+            while left:
+                b = self.f.read(min(left, chunk))
+                if not b:
+                    raise RuntimeError('file ended early')
+                out.write(b)
+                h.update(b)
+                left -= len(b)
+        self.pos = off + n
+        return h.hexdigest()
 
 
 def cstr(b):
@@ -124,9 +157,17 @@ def describe_dtb(name, dtb):
 
 
 def main():
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    want = []
+    if '--extract' in args:
+        i = args.index('--extract')
+        if i + 1 >= len(args):
+            sys.exit('--extract needs a partition name, e.g. --extract boot,super')
+        want = [w.strip().lower() for w in args[i + 1].split(',') if w.strip()]
+        del args[i:i + 2]
+    if len(args) != 1:
         sys.exit(__doc__)
-    src = sys.argv[1]
+    src = args[0]
     outdir = os.path.splitext(src)[0] + '-peek'
     r = Reader(open_image(src))
 
@@ -163,7 +204,15 @@ def main():
         print(f'  {name:<14} {fname:<28} {size:>13,} B   flash addr {nand_addr:#x}')
 
     os.makedirs(outdir, exist_ok=True)
+    unknown = [w for w in want if w not in [p[1].lower() for p in parts]]
+    if unknown:
+        sys.exit(f'--extract: no such partition: {", ".join(unknown)}')
     for pos, name, fname, nand_addr, size in sorted(parts):
+        if name.lower() in want and size:
+            out = os.path.basename(fname) or name + '.img'
+            md5 = r.copy_at(base + pos, size, os.path.join(outdir, out))
+            print(f'\n--- extracted {name}: {out}, {size:,} B, md5 {md5} ---')
+            continue
         if name not in ('parameter', 'resource', 'uboot', 'trust', 'bootloader') or size == 0:
             continue
         data = r.read_at(base + pos, size)
