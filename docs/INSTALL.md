@@ -35,10 +35,11 @@ upstream.
   - a JDK (e.g. [Eclipse Temurin](https://adoptium.net/)) and Android build-tools `d8` for
     `src/thermalstub/build.sh`. `d8` comes with the build-tools package, installed with `sdkmanager` from the
     [Android command-line tools](https://developer.android.com/tools/releases/cmdline-tools).
-- Windows only, to unpack the PX5 firmware: **RKDevTool v2.96** (`RKDevTool_Release_v2.96_zh.zip`) and the
+- Optional, Windows only: **RKDevTool v2.96** (`RKDevTool_Release_v2.96_zh.zip`) and the
   Rockchip USB driver **DriverAssitant v5.14** (`DriverAssitant_v5.14.zip`). Both are on
   [Radxa's RKDevTool page](https://docs.radxa.com/en/rock5/rock5a/low-level-dev/maskrom/windows), under
-  "Install RKDevTool". Other 2.9x versions should work too.
+  "Install RKDevTool". Other 2.9x versions should work too. The install doesn't use them; they're for writing your
+  backup back if nothing boots ([RECOVERY.md](RECOVERY.md#worst-case-nothing-boots-at-all)).
 - about 10 GB of free disk space
 
 **Downloads**
@@ -125,8 +126,17 @@ adb pull /sdcard/recovery.img
 
 ## 3. Unpack the PX5 firmware
 
-In RKDevTool: **Advanced Function → Unpack** the PX5 `.img` from the zip. The Upgrade Firmware tab has
-no unpack option. You get `Output\Android\Image\` with `boot.img` (27,635,712 bytes) and `super.img`.
+`rkimg_peek.py` takes the two files you need straight out of the zip, on Windows, Linux or macOS. Run it from
+this repo's folder with the path to your zip:
+
+```sh
+python tools/rkimg_peek.py "CHS7_PX5_10.0_IMG(20200603).zip" --extract boot,super
+#  -> boot.img   27,635,712 B, md5 1bbd3b38bce21cd97512ba1cdc06cf32
+#  -> super.img  2,372,081,920 B, md5 8876d63473c370eb2aa74ec2c186cf4d
+```
+
+They land in a new folder next to the zip, named after it with `-peek` on the end. Move both into the folder you
+run these commands from, then check them:
 
 ```sh
 python tools/super_to_citaq.py check super.img
@@ -293,9 +303,10 @@ Bluetooth is ready too; switch it on from quick settings (if the tile does nothi
 This step normally needs JP2, because Android 10 has no network until the hook is in. The owner of
 [unit 5](DEVICES.md) got round that from **stock 5.1 over Wi-Fi**: they built a `/data` filesystem on the PC with
 the hook files already in it, and wrote its first 128 MiB to where Android 10 keeps `/data`. It replaces
-everything on Android 10's `/data`, it's been done on **one** terminal, and there's no script for it here yet.
-The steps are in [#11](https://github.com/Crux4000/citaq-h10-android10/issues/11). If something goes wrong you
-may still have to open the case.
+everything on Android 10's `/data`, and it's been done on **one** terminal. Do step 9 first: Android 10 has to
+have booted once, because its `/data` layout is copied from that. The steps and a draft script are in
+[#11](https://github.com/Crux4000/citaq-h10-android10/issues/11); the script hasn't been run from start to finish
+yet, so it isn't in this repo. If something goes wrong you may still have to open the case.
 
 ## 11. Make Android 10 the default boot
 
