@@ -12,15 +12,22 @@
 # stock 5.1 to run this.
 #
 # Needs on the PC: root, f2fs-tools (mkfs.f2fs, sload.f2fs, fsck.f2fs) and adb. Linux, or WSL.
-# Needs on the terminal: stock 5.1, adb root, and rkio in /data/local/tmp (super_to_citaq.py
-# puts it there).
+# Needs on the terminal: stock 5.1 with adb root, over USB or over the network, and rkio in
+# /data/local/tmp (super_to_citaq.py puts it there). Stock has network adb on already.
 #
 # WHAT IT DESTROYS: everything in Android 10's /data. On a terminal that is only part-way
 # through the install there is nothing in there yet, which is the normal case. Stock 5.1 and
 # super are never touched, and if the kernel will not mount what this writes, Android 10
 # reformats userdata by itself and you are back where you started.
 #
-#   ./data_with_hook.sh <hook-dir> [adb-serial] [--yes]
+#   ./data_with_hook.sh <hook-dir> [adb-target] [--yes]
+#
+# <adb-target> is whatever you would pass to "adb -s". Over Wi-Fi that is an address, which is
+# the whole point of this script: the H10-1 in #11 was installed end to end over Wi-Fi, with
+# the case shut and nothing plugged in.
+#
+#   adb connect 192.168.1.50:5555
+#   ./data_with_hook.sh ./install 192.168.1.50:5555
 #
 # <hook-dir> is the same folder install_data.py takes: citaq-boot.sh, ilits.bin, bcmdhd.ko,
 # blshim, volshim, propset, thermalstub.jar. They go in as /data/citaq, with citaq-boot.sh
@@ -29,8 +36,8 @@
 set -e
 set -o pipefail            # or tail would hide an mkfs/sload failure
 
-HOOK=${1:?usage: data_with_hook.sh <hook-dir> [adb-serial] [--yes]}
-SERIAL=""
+HOOK=${1:?usage: data_with_hook.sh <hook-dir> [adb-target] [--yes]}
+SERIAL=""              # an address like 192.168.1.50:5555 works here, same as adb -s
 ASSUME_YES=0
 for a in "${@:2}"; do
   case "$a" in
