@@ -305,9 +305,20 @@ This step normally needs JP2, because Android 10 has no network until the hook i
 [unit 5](DEVICES.md) got round that from **stock 5.1 over Wi-Fi**: they built a `/data` filesystem on the PC with
 the hook files already in it, and wrote its first 128 MiB to where Android 10 keeps `/data`. It replaces
 everything on Android 10's `/data`, and it's been done on **one** terminal. Do step 9 first: Android 10 has to
-have booted once, because its `/data` layout is copied from that. The steps and a draft script are in
-[#11](https://github.com/Crux4000/citaq-h10-android10/issues/11); the script hasn't been run from start to finish
-yet, so it isn't in this repo. If something goes wrong you may still have to open the case.
+have booted once, because its `/data` layout is copied from that.
+
+[`tools/data_with_hook.sh`](../tools/data_with_hook.sh) does those steps in one go. **It's experimental:** nobody
+has confirmed a run of the finished script from start to finish. Its steps worked on unit 5 as separate scripts
+([#11](https://github.com/Crux4000/citaq-h10-android10/issues/11)). If something goes wrong you may still have to
+open the case. It needs Linux or WSL, root on the PC, and adb running as root on the terminal (`adb root`). Boot
+back to stock 5.1, then:
+
+```sh
+sudo bash tools/data_with_hook.sh install/ <terminal-ip>:5555
+```
+
+It doesn't install the Bluetooth files. Once Android 10 is on Wi-Fi, run `install_data.py` over the network to add
+them.
 
 ## 11. Make Android 10 the default boot
 
