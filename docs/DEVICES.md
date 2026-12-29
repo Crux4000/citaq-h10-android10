@@ -14,7 +14,7 @@ Failures and "only ran the checks" reports are just as welcome as successes.
 | 2 | Citaq H10-3 (shipped with Android 6.0) | `POS_32-userdebug-20211101.1015` | ES8316 | AP6255 | ✅ Works | [#4](https://github.com/Crux4000/citaq-h10-android10/issues/4) |
 | 3 | Citaq H10-3 (ex-Menulog, green pre-rebrand) | `20200303.JE.H10.5.1.0004` | RT5651 | AP6255 | ✅ Installed, running Android 10 | [netguycode/citaq#32](https://github.com/netguycode/citaq/issues/32) |
 | 4 | **Citaq V8** (portrait screen, on Android 6.0.1) | `POS-userdebug-20211130.1225` | RT5651 | AP6256 | ❓ Checks only. V8 screen option ready to test (`PANEL=v8`); needs 5.1.1 first | [#6](https://github.com/Crux4000/citaq-h10-android10/issues/6) |
-| 5 | **Citaq H10-1** (ex-Just Eat) | `20190730.JE.H10.5.1.0003` | RT5651 (not played yet) | **AP6212** | ✅ Installed, Android 10 is the default boot. Bluetooth doesn't work yet | [#11](https://github.com/Crux4000/citaq-h10-android10/issues/11) |
+| 5 | **Citaq H10-1** (ex-Just Eat) | `20190730.JE.H10.5.1.0003` | RT5651 (not played yet) | **AP6212** | ✅ Installed, Android 10 is the default boot. Bluetooth switches on, not paired yet | [#11](https://github.com/Crux4000/citaq-h10-android10/issues/11) |
 
 Units 1 to 4 are marked **CTE-RK3368-V1.0** (unit 5's marking hasn't been reported). All five have a 16 GB
 eMMC and a `userdebug` stock build, and units 1 and 2 carry byte-for-byte the same stock device tree. Unit 4 is a different model, a Citaq V8,
@@ -130,8 +130,8 @@ three modules, and the Fibocom and ME909s modems power up and answer AT commands
 - **Checks on stock:** `ili2105_ts/2-0041` (Ilitek touch), `rt5651/1-001a`, `rk818/0-001c`, `syr82x/0-0040`,
   the same as unit 3.
 - **Wi-Fi:** **AP6212** (BCM43438, SDIO ID `02D0:A9A6`), the first one seen. 2.4 GHz only. Works with no changes.
-- **Bluetooth:** not working yet. The Raspberry Pi firmware loads, then the chip stops answering; see
-  [BLUETOOTH.md](BLUETOOTH.md#ap6212-not-working-yet).
+- **Bluetooth:** switches on and stays on with Armbian's 26 MHz AP6212 firmware; nothing paired yet. See
+  [BLUETOOTH.md](BLUETOOTH.md#ap6212).
 - **4G modem:** Huawei MU709 (`12d1:1c25`), detected but not tried.
 - **Working:** GPU, display, touch, Wi-Fi, USB ports, receipt printer. **Not tried yet:** sound, Ethernet, LEDs.
 - **Install:** the boot hook went on over Wi-Fi without opening the case

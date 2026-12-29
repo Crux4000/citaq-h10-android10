@@ -60,7 +60,7 @@ The full story, including every boot loop and its fix, is in **[docs/PORTING-NOT
 | Display 1024×768 LVDS | ✅ | JEIDA 24-bit; rotated 180° for the assembled case. Citaq V8 (portrait, 6-bit panel): `PANEL=v8` option, untested |
 | Touch (Ilitek ILI2105) | ✅ | userspace driver `ilits` (I2C → uinput), 2 fingers |
 | Wi-Fi (AP6256 or AP6255, 2.4 + 5 GHz; AP6212, 2.4 GHz) | ✅ | rebuilt `bcmdhd.ko`; AP6255 uses Cypress firmware (see [docs/WIFI.md](docs/WIFI.md)) |
-| Bluetooth (BCM4345C5 / BCM4345C0) | ✅ | speakers, headsets; see [docs/BLUETOOTH.md](docs/BLUETOOTH.md). Not working yet on the AP6212 |
+| Bluetooth (BCM4345C5 / BCM4345C0 / BCM43438A1) | ✅ | speakers, headsets; see [docs/BLUETOOTH.md](docs/BLUETOOTH.md). On the AP6212 it switches on, pairing not tried yet |
 | Ethernet (RTL8152) | ✅ | |
 | 4G modem (Fibocom NL668) | ⚠️ | registers on LTE, **sends and receives SMS**, gives **Android mobile data** (opt-in, PPP, or QMI for full speed with SMS still usable), and makes and takes **voice calls with audio both ways** (VoLTE, RT5651 terminals, headset mic works). **[A phone for Home Assistant](docs/PHONE.md)**: dialler, incoming-call screen, texts, contacts. Known issue: the modem restarts now and then ([Known issues](#known-issues)). Some units have a Huawei ME909s instead (registers on LTE, sends and receives SMS, mobile data opt-in over PPP). See [docs/MODEM.md](docs/MODEM.md) |
 | Sound (RT5651 or ES8316 + speaker amp) | ✅ | the boot hook detects which codec is fitted; Android volume works through `volshim`. Detection confirmed on both: RT5651 on the reference terminal (22 Nov 2026), ES8316 on a second terminal (21 Nov 2026); the ES8316 volume slider fix is awaiting a test |

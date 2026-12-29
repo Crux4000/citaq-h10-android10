@@ -13,9 +13,10 @@ usage: install_data.py <adb> <dir>
   qmidial            optional, src/build.sh: QMI data for the Fibocom NL668 (docs/MODEM.md, mobile-data-qmi)
   BCM4345C5.hcd      optional, Bluetooth firmware for the AP6256 (docs/BLUETOOTH.md) -> /data/citaq/bt/
   BCM4345C0.hcd      optional, Bluetooth firmware for the AP6255                    -> /data/citaq/bt/
+  BCM43438A1.hcd     optional, Bluetooth firmware for the AP6212                    -> /data/citaq/bt/
   bt_vendor.conf     optional, device/bt/bt_vendor.conf                             -> /data/citaq/bt/
                      (Bluetooth is installed when bt_vendor.conf and at least one .hcd are there -
-                     put both .hcd files in and the Bluetooth library picks the one matching the
+                     put all three .hcd files in and the Bluetooth library picks the one matching the
                      chip it finds; the ROM's own rtkbt.conf
                      is copied in next to them, because the boot hook bind-mounts the folder
                      over /vendor/etc/bluetooth)
@@ -34,9 +35,10 @@ import sys
 REQUIRED = ['citaq-boot.sh', 'ilits.bin', 'bcmdhd.ko', 'blshim', 'volshim', 'propset', 'thermalstub.jar']
 OPTIONAL = ['bootlogo.png', 'qmidial']
 BT_CONF = 'bt_vendor.conf'
-BT_HCD_MD5 = {                                       # Citaq fits either Wi-Fi/BT module
+BT_HCD_MD5 = {                                       # Citaq fits one of three Wi-Fi/BT modules
     'BCM4345C5.hcd': 'fc394331d03baa5847e2b5de94ffbc9b',   # AP6256; armbian/firmware bf5f7a8, 45,667 bytes
     'BCM4345C0.hcd': 'd6313cb3835f7645240e2ad63ff152ab',   # AP6255; armbian/firmware db8cc45, 65,570 bytes
+    'BCM43438A1.hcd': 'a2d5ce5416f432ae75c48f1758c52004',  # AP6212; armbian/firmware 23b7026, 33,376 bytes
 }
 BT_DIR = '/data/citaq/bt'
 TARGET = {'citaq-boot.sh': 'ilits'}          # init's akmd service runs /data/citaq/ilits

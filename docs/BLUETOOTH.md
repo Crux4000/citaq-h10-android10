@@ -2,14 +2,14 @@
 
 Citaq fits one of three Wi-Fi/Bluetooth modules: an **AP6256** (Bluetooth **BCM4345C5**, the reference
 terminal), an **AP6255** (Bluetooth **BCM4345C0**) or, on one H10-1, an **AP6212**
-([not working yet](#ap6212-not-working-yet)). On the first two the Bluetooth half is on
+([notes](#ap6212)). The Bluetooth half is on
 **UART0** (`/dev/ttyS0`). The Android 10 port drives it with the PX5 ROM's own Bluetooth stack and Broadcom
 `libbt-vendor.so`. Four things had to be fixed before it worked:
 
 | # | Problem | Fix |
 |---|---|---|
 | 1 | No Bluetooth rfkill switch, so Android can't power the chip | `wireless-bluetooth` node in the DTB (`dtb/make_citaq_a10_dtb.sh`) |
-| 2 | The ROM has no Bluetooth firmware where the Bluetooth library looks | `BCM4345C5.hcd` / `BCM4345C0.hcd` + `bt_vendor.conf` in `/data/citaq/bt`, bind-mounted over `/vendor/etc/bluetooth` |
+| 2 | The ROM has no Bluetooth firmware where the Bluetooth library looks | `BCM4345C5.hcd` / `BCM4345C0.hcd` / `BCM43438A1.hcd` + `bt_vendor.conf` in `/data/citaq/bt`, bind-mounted over `/vendor/etc/bluetooth` |
 | 3 | The PX5 GPS service holds `/dev/ttyS0` | point it at a dummy port instead (it must keep running) |
 | 4 | The MTC Bluetooth app only *pretends* to switch on | `setprop hct.bt.org true` |
 
@@ -19,18 +19,20 @@ phone on 21 Nov 2026.
 
 ## Download the firmware
 
-Both firmware files come from Armbian's firmware collection. Get both: you don't need to know which module
+The firmware files come from Armbian's firmware collection. Get all three: you don't need to know which module
 your terminal has, because the Bluetooth library asks the chip its name and loads the matching file.
 
 ```sh
 curl -LO https://raw.githubusercontent.com/armbian/firmware/bf5f7a802b8e1998e6bf95daed5ea965441af83d/BCM4345C5.hcd
 curl -LO https://raw.githubusercontent.com/armbian/firmware/db8cc456dad5ad511b04f8a5130acda392cad20b/BCM4345C0.hcd
+curl -L -o BCM43438A1.hcd https://raw.githubusercontent.com/armbian/firmware/23b70268dc07e13a7ed4a38c5bf4794443358dfd/ap6212/bcm43438a1.hcd
 ```
 
 | File | Module | MD5 | Size |
 |---|---|---|---|
 | `BCM4345C5.hcd` | AP6256 | `fc394331d03baa5847e2b5de94ffbc9b` | 45,667 bytes |
 | `BCM4345C0.hcd` | AP6255 | `d6313cb3835f7645240e2ad63ff152ab` | 65,570 bytes |
+| `BCM43438A1.hcd` | AP6212 | `a2d5ce5416f432ae75c48f1758c52004` | 33,376 bytes |
 
 Copy them **and** `device/bt/bt_vendor.conf` loose into the folder you give `tools/install_data.py` (the
 same folder as `citaq-boot.sh` and the rest; [INSTALL.md step 10](INSTALL.md#10-install-the-boot-hook-and-helpers)
@@ -68,7 +70,7 @@ only holds `rtkbt.conf`). The boot hook bind-mounts `/data/citaq/bt` over that f
 - `bt_vendor.conf`: `UartPort = /dev/ttyS0` and the firmware folder. It deliberately names no firmware
   file: the library then asks the chip its name and loads `<name>.hcd` ("AMPAK FW Auto detection ...
   Found patchfile" in logcat), which is how one install covers both modules.
-- `BCM4345C5.hcd` and/or `BCM4345C0.hcd`
+- `BCM4345C5.hcd`, `BCM4345C0.hcd` and/or `BCM43438A1.hcd`
 - a copy of the ROM's `rtkbt.conf` (the mount hides the original; `install_data.py` copies it)
 
 The files are labelled `vendor_configs_file`. Delete `/data/citaq/bt` to undo it.
@@ -122,22 +124,19 @@ AdapterState: ON : entered
 `bt_upio: open(/proc/bluetooth/sleep/...) failed: Permission denied` is harmless: there's no
 low-power-mode interface, so the chip just stays awake.
 
-## AP6212: not working yet
+## AP6212
 
-One terminal ([unit 5](DEVICES.md)) has an AP6212. What's known so far
-([#11](https://github.com/Crux4000/citaq-h10-android10/issues/11)):
+One terminal ([unit 5](DEVICES.md)) has an AP6212. Its owner got Bluetooth working in December 2026
+([#11](https://github.com/Crux4000/citaq-h10-android10/issues/11)): the adapter switches on, stays on and comes
+back after a reboot. Pairing hasn't been tried yet.
 
 - The chip calls itself `BCM43430A1`, but the library changes that to `BCM43438A1` (`Updated Target name` in
   logcat), so the firmware file has to be called **`BCM43438A1.hcd`**.
-- The Raspberry Pi's `BCM43430A1.hcd` (MD5 `6da8b6557f3a75cca09dc22ebdb7262f`) loads, then the chip stops
-  answering when the UART goes to 1.5 Mbaud. That file is built for a 37.4 MHz crystal and the AP6212 has a
-  26 MHz one, which is probably why.
-- **To try (untested):** Armbian's
-  [`ap6212/bcm43438a1.hcd`](https://raw.githubusercontent.com/armbian/firmware/23b70268dc07e13a7ed4a38c5bf4794443358dfd/ap6212/bcm43438a1.hcd),
-  which is labelled `26MHz AP6212A1` inside. 33,376 bytes, MD5 `a2d5ce5416f432ae75c48f1758c52004`.
-
-`install_data.py` doesn't accept an AP6212 file yet. Until one is confirmed, leave `bt_vendor.conf` and the
-`.hcd` out of the install folder, and it skips Bluetooth.
+- Use the Armbian file above, which is labelled `26MHz AP6212A1` inside. The Raspberry Pi's `BCM43430A1.hcd`
+  (MD5 `6da8b6557f3a75cca09dc22ebdb7262f`) is for a 37.4 MHz crystal: it loads, then the chip stops answering
+  when the UART goes to 1.5 Mbaud. `install_data.py` refuses it.
+- The Bluetooth address may be a firmware default rather than unique to the terminal, which could matter with
+  two AP6212 terminals close together.
 
 ## Checking it
 
